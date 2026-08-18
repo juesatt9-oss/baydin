@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pythagorean Personal Grid — ဂဏန်းဗေဒ ကိုယ်ပိုင်ဇယား</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --black:#050403; --panel:#0f0c07; --panel2:#151109;
+    --gold:#c9a24b; --gold-bright:#f2d488; --gold-dim:#8a723a;
+    --ivory:#efe6d2; --ivory-dim:#a89a7d;
+    --line:rgba(201,162,75,0.22); --danger:#8a5a4a; --ok:#7ea888;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 70% 45% at 50% -8%, rgba(201,162,75,0.14), transparent),
+      radial-gradient(ellipse 55% 35% at 100% 100%, rgba(201,162,75,0.08), transparent),
+      var(--black);
+    color:var(--ivory); font-family:'Noto Sans Myanmar','Noto Sans',sans-serif;
+    min-height:100vh; padding:0 0 80px; overflow-x:hidden;
+  }
+  .symbols-bg{position:fixed; inset:0; pointer-events:none; z-index:0; opacity:0.5;}
+  .symbols-bg span{position:absolute; color:var(--gold); opacity:0.10; font-size:34px; font-family:'Cinzel',serif;}
+  .wrap{position:relative; z-index:1; max-width:720px; margin:0 auto; padding:48px 20px 0;}
+  header{text-align:center; margin-bottom:8px;}
+  .glyph-row{font-size:20px; letter-spacing:14px; color:var(--gold); opacity:0.8; margin-bottom:10px;}
+  .eyebrow{font-family:'Cinzel',serif; letter-spacing:0.35em; text-transform:uppercase; font-size:11px; color:var(--gold); opacity:0.85;}
+  h1{font-family:'Cinzel',serif; font-weight:600; font-size:clamp(26px,6.5vw,38px); margin:10px 0 6px; color:var(--gold-bright); letter-spacing:0.03em; text-shadow:0 0 24px rgba(242,212,136,0.25);}
+  .sub{color:var(--ivory-dim); font-size:14.5px; max-width:500px; margin:0 auto; line-height:1.6;}
+  .rule{width:120px; height:1px; margin:18px auto 0; background:linear-gradient(90deg, transparent, var(--gold), transparent);}
+  .card{background:linear-gradient(180deg, var(--panel), var(--panel2)); border:1px solid var(--line); border-radius:16px; padding:26px 22px; margin-top:32px; position:relative; box-shadow:0 20px 60px -24px rgba(0,0,0,0.9), inset 0 1px 0 rgba(242,212,136,0.04);}
+  .card::before{content:'✦'; position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--black); color:var(--gold); font-size:14px; padding:0 10px;}
+  .card h2{font-family:'Cinzel',serif; font-size:15px; letter-spacing:0.1em; color:var(--gold-bright); margin:0 0 20px; text-transform:uppercase; font-weight:600; text-align:center;}
+  .row{display:flex; gap:12px; flex-wrap:wrap;}
+  .field{flex:1; min-width:140px; display:flex; flex-direction:column; gap:6px;}
+  label{font-size:12.5px; color:var(--ivory-dim);}
+  input[type="text"], input[type="date"]{background:rgba(0,0,0,0.5); border:1px solid var(--line); border-radius:9px; padding:11px 12px; color:var(--ivory); font-size:15px; font-family:inherit; outline:none; transition:border-color .2s, box-shadow .2s;}
+  input:focus{border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,162,75,0.15);}
+  input::-webkit-calendar-picker-indicator{filter:invert(0.8) sepia(1) saturate(3) hue-rotate(0deg);}
+  button.compute{width:100%; margin-top:22px; padding:15px; border:1px solid var(--gold); border-radius:10px; background:linear-gradient(135deg, var(--gold) 0%, #8a723a 100%); color:#0b0902; font-family:'Cinzel',serif; font-weight:700; font-size:14.5px; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; transition:transform .15s, box-shadow .15s;}
+  button.compute:hover{transform:translateY(-1px); box-shadow:0 10px 30px -10px rgba(201,162,75,0.55);}
+  .err{color:#c98878; font-size:13px; margin-top:10px; display:none;}
+  #results{display:none;}
+  .grid-wrap{display:flex; justify-content:center; margin-top:6px;}
+  .grid3{display:grid; grid-template-columns:repeat(3, 74px); grid-template-rows:repeat(3, 74px); gap:8px;}
+  .cell{background:rgba(0,0,0,0.45); border:1px solid var(--line); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:border-color .4s, box-shadow .4s, background .4s;}
+  .cell .digit{font-family:'Cinzel',serif; font-size:22px; color:var(--gold-dim); font-weight:600;}
+  .cell .count{font-size:10.5px; color:var(--ivory-dim); opacity:0.7; margin-top:2px;}
+  .cell.filled{border-color:var(--gold); background:rgba(201,162,75,0.07);}
+  .cell.filled .digit{color:var(--gold-bright);}
+  .cell.armed{box-shadow:0 0 0 2px rgba(242,212,136,0.4), 0 0 20px rgba(201,162,75,0.4); background:rgba(201,162,75,0.16);}
+  .plane-labels{display:flex; flex-direction:column; gap:8px; justify-content:center; margin-right:10px;}
+  .plane-labels span{font-size:10px; color:var(--gold); writing-mode:vertical-rl; text-orientation:mixed; height:74px; display:flex; align-items:center; letter-spacing:0.08em; opacity:0.75;}
+  .freq-cards{display:flex; flex-direction:column; gap:8px; margin-top:20px;}
+  .freq-item{background:rgba(0,0,0,0.4); border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:13px; display:flex; justify-content:space-between; gap:10px; align-items:center;}
+  .freq-item .fname{color:var(--ivory); font-weight:600;}
+  .freq-item .fstatus{color:var(--gold-bright); font-family:'Cinzel',serif; font-size:12.5px; text-align:right;}
+  .freq-item .fdesc{color:var(--ivory-dim); font-size:11.5px; display:block; margin-top:2px; font-weight:400;}
+  .numbers-summary{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:26px;}
+  .num-box{background:rgba(201,162,75,0.06); border:1px solid var(--line); border-radius:12px; padding:16px; text-align:center; position:relative;}
+  .num-box .glyph{position:absolute; top:8px; right:10px; font-size:13px; color:var(--gold); opacity:0.55;}
+  .num-box .big{font-family:'Cinzel',serif; font-size:32px; color:var(--gold-bright); font-weight:700;}
+  .num-box .master-tag{display:inline-block; margin-top:4px; font-size:9.5px; letter-spacing:0.08em; color:#0b0902; background:var(--gold); padding:2px 8px; border-radius:20px; text-transform:uppercase; font-weight:700;}
+  .num-box .label{font-size:11px; color:var(--gold); text-transform:uppercase; letter-spacing:0.08em; margin-top:2px;}
+  .num-box .archetype{font-size:14px; color:var(--ivory); font-weight:600; margin-top:10px; font-family:'Cinzel',serif;}
+  .num-box .keywords{font-size:11.5px; color:var(--gold-dim); margin-top:2px; letter-spacing:0.02em;}
+  .attr-block{margin-top:10px; text-align:left; font-size:12px; line-height:1.6;}
+  .attr-block .pos{color:#c9b98a;} .attr-block .neg{color:#8f7d6a;} .attr-block b{color:var(--ivory);}
+  .career-line{margin-top:10px; text-align:left; font-size:11.5px; color:var(--ivory-dim); border-top:1px dashed var(--line); padding-top:8px;}
+  .career-line b{color:var(--gold); display:block; font-size:10px; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:3px; font-weight:600;}
+  .arrows-section .arrow-group-title{font-size:12px; color:var(--gold); text-transform:uppercase; letter-spacing:0.1em; margin:18px 0 10px; text-align:center;}
+  .arrows-section .arrow-group-title:first-of-type{margin-top:0;}
+  .arrow-item{background:rgba(0,0,0,0.4); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:8px; font-size:13.5px; display:flex; gap:10px; align-items:baseline;}
+  .arrow-item.strong{border-color:rgba(201,162,75,0.5);}
+  .arrow-item.weak{border-color:rgba(138,90,74,0.4);}
+  .arrow-nums{font-family:'Cinzel',serif; color:var(--gold-bright); flex-shrink:0; min-width:64px; font-size:12px;}
+  .arrow-item.weak .arrow-nums{color:var(--danger);}
+  .arrow-text{color:var(--ivory-dim);}
+  .arrow-text b{color:var(--ivory); font-weight:600;}
+  .arrow-plane{display:inline-block; font-size:9.5px; color:var(--gold-dim); border:1px solid var(--line); border-radius:6px; padding:1px 6px; margin-left:6px;}
+  .empty-note{color:var(--ivory-dim); font-size:13px; font-style:italic; text-align:center;}
+  footer{text-align:center; margin-top:40px; color:var(--ivory-dim); font-size:12px; opacity:0.6; padding:0 20px;}
+  footer .fglyph{color:var(--gold); opacity:0.7; letter-spacing:8px; display:block; margin-bottom:8px;}
+  @media (max-width:420px){.grid3{grid-template-columns:repeat(3, 64px); grid-template-rows:repeat(3, 64px);} .cell .digit{font-size:19px;} .plane-labels span{height:64px;} .numbers-summary{grid-template-columns:1fr;}}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<div class="symbols-bg">
+  <span style="top:6%; left:8%;">✦</span><span style="top:18%; left:82%;">☉</span>
+  <span style="top:38%; left:4%;">☽</span><span style="top:62%; left:88%;">✧</span>
+  <span style="top:78%; left:12%;">⟡</span><span style="top:92%; left:70%;">✦</span>
+</div>
+<div class="wrap">
+
+  <header>
+    <div class="glyph-row">✦ ☉ ✧</div>
+    <div class="eyebrow">Numerology · Pythagorean Square</div>
+    <h1>Pythagorean Personal Grid</h1>
+    <p class="sub">အမည်နှင့် မွေးနေ့ ဂဏန်းများကို ၃x၃ Pythagorean Grid ပေါ်တွင် မြေပုံဆွဲကာ ဗီဇ၊ စွမ်းရည်၊ အသက်မွေးဝမ်းကြောင်း အနုက္ခဒေသနှင့် ကံကြမ္မာပုံစံကို လေ့လာသည့် ကိုယ်ပိုင်ဇယား</p>
+    <div class="rule"></div>
+  </header>
+
+  <div class="card">
+    <h2>✧ အချက်အလက် ဖြည့်စွက်ပါ ✧</h2>
+    <div class="row">
+      <div class="field"><label>အမည် (English)</label><input type="text" id="fullName" placeholder="e.g. KHAING THIN ZAR"></div>
+      <div class="field"><label>မွေးနေ့</label><input type="date" id="dob"></div>
+    </div>
+    <div class="err" id="errMsg">ကျေးဇူးပြု၍ အမည်နှင့် မွေးနေ့ကို ဖြည့်စွက်ပါ။</div>
+    <button class="compute" id="computeBtn">တွက်ချက်မည်</button>
+  </div>
+
+  <div id="results">
+    <div class="card">
+      <h2>☉ Pythagorean Grid ☉</h2>
+      <div class="grid-wrap">
+        <div class="plane-labels"><span>Mental</span><span>Emotional</span><span>Practical</span></div>
+        <div class="grid3" id="grid3"></div>
+      </div>
+      <div class="freq-cards" id="freqCards"></div>
+
+      <div class="numbers-summary">
+        <div class="num-box">
+          <span class="glyph">☽</span>
+          <div class="label">Life Path Number</div>
+          <div class="big" id="lifePathNum"></div>
+          <div class="archetype" id="lifePathTitle"></div>
+          <div class="keywords" id="lifePathKeywords"></div>
+          <div class="attr-block"><div class="pos"><b>+</b> <span id="lifePathPos"></span></div><div class="neg"><b>−</b> <span id="lifePathNeg"></span></div></div>
+          <div class="career-line" id="lifePathCareerWrap"><b>Career Alignment</b><span id="lifePathCareer"></span></div>
+        </div>
+        <div class="num-box">
+          <span class="glyph">☉</span>
+          <div class="label">Expression Number</div>
+          <div class="big" id="exprNum"></div>
+          <div class="archetype" id="exprTitle"></div>
+          <div class="keywords" id="exprKeywords"></div>
+          <div class="attr-block"><div class="pos"><b>+</b> <span id="exprPos"></span></div><div class="neg"><b>−</b> <span id="exprNeg"></span></div></div>
+          <div class="career-line" id="exprCareerWrap"><b>Career Alignment</b><span id="exprCareer"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card arrows-section">
+      <h2>✧ Arrows of the Grid ✧</h2>
+      <div class="arrow-group-title">⟡ စွမ်းရည်မျဉ်း — Arrows of Individuality</div>
+      <div id="strongArrows"></div>
+      <div class="arrow-group-title">⟡ အားနည်းမျဉ်း — Arrows of Weakness</div>
+      <div id="weakArrows"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span class="fglyph">✦ ☉ ☽ ✧</span>
+    Pythagorean Personal Grid · Creator by Jue Pyae Maung Maung
+  </footer>
+</div>
+
+<script>
+// ---- Number Database ----
+const MEANINGS = {
+  1:{title:'The Leader', keywords:'Independence · Action', pos:'ခေါင်းဆောင်နိုင်စွမ်း၊ တီထွင်လိုစိတ်၊ ယုံကြည်မှု', neg:'အတ္တကြီးခြင်း၊ တစ်ကိုယ်ကောင်းဆန်ခြင်း', career:'CEO, Entrepreneur, Founder, Inventor, Military Officer'},
+  2:{title:'The Mediator', keywords:'Harmony · Intuition', pos:'ပူးပေါင်းဆောင်ရွက်မှု၊ ကြင်နာမှု၊ စိတ်ခံစားမှု မှန်ကန်မှု', neg:'ဝေခွဲမရဖြစ်ခြင်း၊ စိတ်ထိခိုက်လွယ်ခြင်း', career:'Diplomat, Counselor, HR Specialist, Mediator, Fine Artist'},
+  3:{title:'The Creator', keywords:'Expressive · Joy', pos:'စကားပြောကောင်းခြင်း၊ အနုပညာ၊ ပျော်ရွှင်မှု', neg:'စိတ်ပျံ့လွင့်ခြင်း၊ အသုံးဖြုန်းကြီးခြင်း', career:'Writer, Public Speaker, Actor, Graphic Designer, Marketer'},
+  4:{title:'The Builder', keywords:'Practical · Order', pos:'စည်းကမ်း၊ တည်ငြိမ်မှု၊ စနစ်တကျ အလုပ်လုပ်ခြင်း', neg:'ခေါင်းမာခြင်း၊ အပြောင်းအလဲကြောက်ခြင်း', career:'Civil Engineer, Architect, Accountant, Project Manager, Auditor'},
+  5:{title:'The Freedom Seeker', keywords:'Adventurous · Adaptable', pos:'လွတ်လပ်မှု၊ လိုက်လျောညီထွေဖြစ်မှု၊ စွန့်စားမှု', neg:'စိတ်မငြိမ်ခြင်း၊ တာဝန်မဲ့ခြင်း', career:'Travel Journalist, Event Planner, Sales Manager, Explorer, Pilot'},
+  6:{title:'The Nurturer', keywords:'Responsible · Love', pos:'တာဝန်ယူမှု၊ မိသားစု/မေတ္တာ၊ ကူညီစောင့်ရှောက်ခြင်း', neg:'စိုးရိမ်လွန်ခြင်း၊ ဝင်ရောက်စွက်ဖက်ခြင်း', career:'Doctor, Teacher, Interior Designer, Social Worker, Culinary Chef'},
+  7:{title:'The Analyst', keywords:'Wise · Spiritual', pos:'သုတေသန၊ ဝိညာဉ်ရေးရာ၊ အတွင်းစိတ်လေ့လာမှု', neg:'စိတ်ပိတ်ထားခြင်း၊ သံသယလွန်ခြင်း', career:'Data Scientist, Researcher, Philosopher, Software Engineer, Analyst'},
+  8:{title:'The Executive', keywords:'Power · Abundance', pos:'စီမံခန့်ခွဲမှု၊ စည်းစိမ်ဥစ္စာ၊ အာဏာနှင့် အောင်မြင်မှု', neg:'လောဘကြီးခြင်း၊ ထိန်းချုပ်လိုစိတ်လွန်ခြင်း', career:'Financial Director, Investment Banker, Real Estate Mogul, Executive'},
+  9:{title:'The Humanitarian', keywords:'Compassion · Completion', pos:'စေတနာ၊ လူသားမျိုးနွယ်ဆိုင်ရာ ချစ်ခြင်း', neg:'စိတ်ကူးယဉ်လွန်ခြင်း၊ စိတ်ဒဏ်ရာသိမ်းထားခြင်း', career:'NGO Leader, Philanthropist, Environmentalist, Judge, International Diplomat'},
+  11:{title:'Master Intuitive', keywords:'Visionary · Inspiration', pos:'စိတ်အာရုံစူးရှမှု၊ အလင်းပြပေးနိုင်သူ', neg:'စိတ်ဖိစီးမှုလွန်ခြင်း၊ တုန်လှုပ်လွယ်ခြင်း', career:null},
+  22:{title:'Master Builder', keywords:'Large-scale Success', pos:'ကြီးမားသော တည်ဆောက်ရေး၊ ရည်မှန်းချက်အောင်မြင်ခြင်း', neg:'ရည်မှန်းချက်ကြောင့် ပြိုလဲခြင်း', career:null},
+  33:{title:'Master Teacher', keywords:'Compassionate Leader', pos:'အစဉ်အလာထက်လွန်သော သင်ဆရာ၊ ပေးဆပ်သူ', neg:'အနစ်နာခံလွန်ခြင်း၊ ဝန်ပိခြင်း', career:null},
+};
+
+// ---- Character-to-Number Mapping ----
+const LETTER_MAP = {};
+[['A','J','S'],['B','K','T'],['C','L','U'],['D','M','V'],['E','N','W'],['F','O','X'],['G','P','Y'],['H','Q','Z'],['I','R']]
+  .forEach((letters, i) => letters.forEach(ch => LETTER_MAP[ch] = i+1));
+
+// ---- Digital Root Reduction (Master Number exception) ----
+function digitSum(n){ return String(n).split('').reduce((a,c)=>a+(parseInt(c)||0),0); }
+function digitalRoot(n){
+  let s = n;
+  while(true){
+    if(s === 11 || s === 22 || s === 33) return {value:s, isMaster:true};
+    if(s <= 9) return {value:s, isMaster:false};
+    s = digitSum(s);
+  }
+}
+function expressionNumber(name){
+  const clean = name.toUpperCase().replace(/[^A-Z]/g,'');
+  if(!clean) return null;
+  let total = 0;
+  for(const ch of clean){ total += (LETTER_MAP[ch] || 0); }
+  return digitalRoot(total);
+}
+
+const GRID_LAYOUT = [[3,6,9],[2,5,8],[1,4,7]];
+
+// ---- Arrows (from spec section 8) ----
+const STRENGTH_LINES = [
+  {code:'ARROW_1_5_9', nums:[1,5,9], name:'Arrow of Determination', plane:'Diagonal', desc:'ဇွဲရှိသူ — အခက်အခဲကို ရင်ဆိုင်ကျော်လွှားနိုင်ပြီး ပန်းတိုင်ဆီ တည်ငြိမ်စွာ ဦးတည်နိုင်သည်။'},
+  {code:'ARROW_3_5_7', nums:[3,5,7], name:'Arrow of Compassion', plane:'Diagonal', desc:'အခြားသူများကို နားလည်ပြီး စာနာထောက်ထားတတ်သူ။'},
+  {code:'ARROW_3_6_9', nums:[3,6,9], name:'Arrow of Intellect', plane:'Horizontal (Mental)', desc:'ဉာဏ်ရည်ထက်မြက်ပြီး အတွေးအခေါ်ဆိုင်ရာ ကြွယ်ဝမှု ရှိသည်။'},
+  {code:'ARROW_2_5_8', nums:[2,5,8], name:'Arrow of Emotional Balance', plane:'Horizontal (Emotional)', desc:'စိတ်ခံစားမှု ဟန်ချက်ညီပြီး ဆက်ဆံရေးတွင် ကျွမ်းကျင်မှု ရှိသည်။'},
+  {code:'ARROW_1_4_7', nums:[1,4,7], name:'Arrow of Practicality', plane:'Horizontal (Practical)', desc:'လက်တွေ့ လုပ်ဆောင်နိုင်စွမ်းနှင့် စည်းကမ်းရှိမှု ကောင်းမွန်သည်။'},
+  {code:'ARROW_1_2_3', nums:[1,2,3], name:'Arrow of Planning', plane:'Vertical (Left)', desc:'ကြိုတင်စီမံကိန်းဆွဲခြင်းတွင် ထူးချွန်သည်။'},
+  {code:'ARROW_4_5_6', nums:[4,5,6], name:'Arrow of Willpower', plane:'Vertical (Middle)', desc:'စိတ်ဓာတ်ခိုင်မာပြီး ခက်ခဲသော အခြေအနေများကို ရင်ဆိုင်နိုင်သည်။'},
+  {code:'ARROW_7_8_9', nums:[7,8,9], name:'Arrow of Spirituality', plane:'Vertical (Right)', desc:'ဝိညာဉ်ရေးရာနှင့် အတွင်းစိတ်ဆိုင်ရာ ဦးတည်ချက် ကောင်းမွန်သည်။'},
+];
+const WEAKNESS_NAMES = {
+  '1,5,9':'Arrow of Resignation',
+  '3,5,7':'Arrow of Hesitation',
+  '3,6,9':'Arrow of Poor Memory',
+  '1,4,7':'Arrow of Disorder',
+};
+const WEAKNESS_DESC = {
+  'Arrow of Resignation':'စိတ်ဓာတ်ကျခြင်းနှင့် ရည်မှန်းချက်ဆီ ဆက်လက်မတိုးအားရှိခြင်း ဖြစ်လွယ်သည်။',
+  'Arrow of Hesitation':'ဆုံးဖြတ်ချက်ချရန် ဝေခွဲမရ ဖြစ်လွယ်ပြီး နှေးကွေးတတ်သည်။',
+  'Arrow of Poor Memory':'အသေးစိတ် မှတ်ဉာဏ်နှင့် စနစ်တကျ စီစဉ်မှု အားနည်းလွယ်သည်။',
+  'Arrow of Disorder':'စည်းကမ်းနှင့် နေ့စဉ်ဘဝ တည်ငြိမ်မှု ထိန်းသိမ်းရန် ခက်ခဲလွယ်သည်။',
+};
+
+// ---- Frequency Analysis (digits 1,2,5,9 per spec section 6) ----
+const FREQ_TABLE = {
+  1:[{count:1,label:'Introvert Leader',desc:'ခေါင်းဆောင်မှုကို တိတ်ဆိတ်စွာ လမ်းညွှန်တတ်သူ'},
+     {count:2,label:'Balanced Expressive',desc:'ဟန်ချက်ညီညီ ထုတ်ဖော်ပြောဆိုတတ်သူ'},
+     {count:3,label:'Highly Verbal',desc:'စကားပြောနှင့် ဆက်သွယ်ရေးတွင် ထက်မြက်သူ'},
+     {count:4,plus:true,label:'Dominant Ego',desc:'ကိုယ်ပိုင်ဆန္ဒနှင့် ဩဇာလွှမ်းမိုးမှု ပြင်းထန်သူ'}],
+  2:[{count:1,label:'Sensitive Intuitive',desc:'အာရုံခံစားမှု သိမ်မွေ့သော အသိပညာရှင်'},
+     {count:2,label:'High Intuition',desc:'အလွန်ထက်မြက်သော အတွင်းအသိဉာဏ်ရှိသူ'},
+     {count:3,plus:true,label:'Hyper-Sensitive',desc:'စိတ်ခံစားမှု အလွန်သိမ်မွေ့ပြီး လွယ်ကူစွာ ထိခိုက်တတ်သူ'}],
+  5:[{count:1,label:'Balanced Emotional',desc:'စိတ်ခံစားမှု ဟန်ချက်ညီသူ'},
+     {count:2,label:'High Dynamic',desc:'လှုပ်ရှားတက်ကြွမှု မြင့်မားသူ'},
+     {count:3,plus:true,label:'Unrestrained',desc:'ကန့်သတ်မှုမရှိဘဲ လွတ်လပ်စွာ လှုပ်ရှားလိုသူ'}],
+  9:[{count:1,label:'Idealist',desc:'စိတ်ကူးယဉ်ဆန်ပြီး စံနမူနာယူထားသူ'},
+     {count:2,label:'Intellectual Humanitarian',desc:'ဉာဏ်ရည်မြင့်မားသော စေတနာရှင်'},
+     {count:3,plus:true,label:'Critical Visionary',desc:'ဝေဖန်ပိုင်းခြားနိုင်ပြီး အနာဂတ်မြင်ပညာရှင်'}],
+};
+function getFreqStatus(digit, count){
+  if(count === 0 || !FREQ_TABLE[digit]) return null;
+  const rows = FREQ_TABLE[digit];
+  let match = null;
+  for(const r of rows){
+    if(r.plus && count >= r.count) match = r;
+    else if(!r.plus && count === r.count) match = r;
+  }
+  if(!match) match = rows[rows.length-1]; // overflow beyond table -> last (plus) entry
+  return match;
+}
+
+function renderNumBox(prefix, result){
+  const m = MEANINGS[result.value];
+  document.getElementById(prefix+'Num').innerHTML = result.value + (result.isMaster ? '<div class="master-tag">Master Number</div>' : '');
+  document.getElementById(prefix+'Title').textContent = m.title;
+  document.getElementById(prefix+'Keywords').textContent = m.keywords;
+  document.getElementById(prefix+'Pos').textContent = m.pos;
+  document.getElementById(prefix+'Neg').textContent = m.neg;
+  const careerWrap = document.getElementById(prefix+'CareerWrap');
+  if(m.career){ careerWrap.style.display='block'; document.getElementById(prefix+'Career').textContent = m.career; }
+  else{ careerWrap.style.display='none'; }
+}
+
+document.getElementById('computeBtn').addEventListener('click', () => {
+  const nameRaw = document.getElementById('fullName').value.trim();
+  const dobRaw = document.getElementById('dob').value;
+  const errEl = document.getElementById('errMsg');
+  if(!nameRaw || !dobRaw){ errEl.style.display = 'block'; return; }
+  errEl.style.display = 'none';
+
+  const [y,m,d] = dobRaw.split('-').map(Number);
+  const digitsStr = String(d) + String(m) + String(y);
+  const counts = {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0};
+  for(const ch of digitsStr){ const n = parseInt(ch); if(n >= 1 && n <= 9) counts[n]++; }
+
+  const lifePath = digitalRoot(digitSum(d) + digitSum(m) + digitSum(y));
+  const expr = expressionNumber(nameRaw);
+
+  // Grid
+  const gridEl = document.getElementById('grid3');
+  gridEl.innerHTML = '';
+  const armedSet = new Set();
+  STRENGTH_LINES.forEach(line => { if(line.nums.every(n => counts[n] > 0)) line.nums.forEach(n => armedSet.add(n)); });
+  GRID_LAYOUT.flat().forEach(n => {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (counts[n] > 0 ? ' filled' : '') + (armedSet.has(n) ? ' armed' : '');
+    cell.innerHTML = `<div class="digit">${n}</div><div class="count">${counts[n] > 0 ? 'x' + counts[n] : '—'}</div>`;
+    gridEl.appendChild(cell);
+  });
+
+  // Frequency cards
+  const freqEl = document.getElementById('freqCards');
+  freqEl.innerHTML = '';
+  [1,2,5,9].forEach(digit => {
+    const status = getFreqStatus(digit, counts[digit]);
+    if(status){
+      const div = document.createElement('div');
+      div.className = 'freq-item';
+      div.innerHTML = `<span class="fname">Digit ${digit} <span style="color:var(--ivory-dim); font-weight:400;">(x${counts[digit]})</span></span><span class="fstatus">${status.label}<span class="fdesc">${status.desc}</span></span>`;
+      freqEl.appendChild(div);
+    }
+  });
+
+  renderNumBox('lifePath', lifePath);
+  renderNumBox('expr', expr);
+
+  // Arrows
+  const strongEl = document.getElementById('strongArrows');
+  const weakEl = document.getElementById('weakArrows');
+  strongEl.innerHTML = ''; weakEl.innerHTML = '';
+  let strongCount = 0, weakCount = 0;
+
+  STRENGTH_LINES.forEach(line => {
+    const filled = line.nums.every(n => counts[n] > 0);
+    const empty = line.nums.every(n => counts[n] === 0);
+    if(filled){
+      strongCount++;
+      const div = document.createElement('div');
+      div.className = 'arrow-item strong';
+      div.innerHTML = `<span class="arrow-nums">${line.nums.join('-')}</span><span class="arrow-text"><b>${line.name}</b><span class="arrow-plane">${line.plane}</span><br>${line.desc}</span>`;
+      strongEl.appendChild(div);
+    } else if(empty){
+      weakCount++;
+      const key = [...line.nums].sort().join(',');
+      const wname = WEAKNESS_NAMES[key] || ('Void Line — ' + line.name);
+      const wdesc = WEAKNESS_DESC[wname] || 'ဤနေရာတွင် ဂဏန်းများ လစ်ဟာနေသဖြင့် ဆင်ခြင်တုံတရားဖြင့် ဖြည့်ဆည်းသင့်သည်။';
+      const div = document.createElement('div');
+      div.className = 'arrow-item weak';
+      div.innerHTML = `<span class="arrow-nums">${line.nums.join('-')}</span><span class="arrow-text"><b>${wname}</b><span class="arrow-plane">${line.plane}</span><br>${wdesc}</span>`;
+      weakEl.appendChild(div);
+    }
+  });
+  if(strongCount === 0) strongEl.innerHTML = '<div class="empty-note">ပြီးပြည့်စုံသော Arrow မတွေ့ရပါ — ဂဏန်းများ ပျံ့နှံ့နေသည့် ပုံစံဖြစ်သည်။</div>';
+  if(weakCount === 0) weakEl.innerHTML = '<div class="empty-note">လစ်ဟာနေသော Arrow မတွေ့ရပါ — ဂဏန်းအားလုံး ခြုံငုံမိနေသည်။</div>';
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+});
+</script>
+</body>
+</html>
